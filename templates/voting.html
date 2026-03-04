@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Cast Your Vote — SmartGov{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+<div class="col-12 col-md-8 col-lg-6">
+
+    <div class="sg-card overflow-hidden">
+
+        <div class="auth-card-header">
+            <h5><i class="bi bi-check2-square me-2 text-warning"></i><span data-i18n="vote.heading">Cast Your Vote</span></h5>
+        </div>
+
+        <div class="p-4">
+
+            <!-- Voter welcome banner -->
+            <div class="d-flex align-items-center gap-3 p-3 mb-3 rounded"
+                 style="background:rgba(245,197,24,0.07); border:1px solid rgba(245,197,24,0.2);">
+                <i class="bi bi-person-fill fs-4 text-warning"></i>
+                <div>
+                    <div class="fw-bold" style="color:var(--gold-light);">{{ details.name }}</div>
+                    <div class="small text-muted">Constituency: {{ details.constituency }}</div>
+                </div>
+            </div>
+
+            <p class="small text-muted mb-3" data-i18n="vote.select">Select your preferred candidate/party below.</p>
+            <hr style="border-color:rgba(255,255,255,0.07);">
+
+            <form action="/submit_vote" method="POST">
+                <div class="d-flex flex-column gap-2 mb-4">
+                    {% for party in parties %}
+                    <div>
+                        <input type="radio" class="party-option" name="party"
+                               id="party_{{ loop.index }}" value="{{ party.name }}" required>
+                        <label class="party-label" for="party_{{ loop.index }}">
+                            <span class="party-radio-dot"></span>
+                            <span class="flex-grow-1">
+                                <span class="party-name d-block">{{ party.name }}</span>
+                                <span class="party-candidate">Candidate: {{ party.candidate }}</span>
+                            </span>
+                        </label>
+                    </div>
+                    {% else %}
+                    <div class="alert-sg-danger p-3 rounded">
+                        <i class="bi bi-exclamation-triangle me-1"></i>
+                        No political parties registered yet. Contact the administrator.
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <button type="submit" class="btn btn-gold w-100">
+                    <i class="bi bi-check2-circle me-1"></i><span data-i18n="vote.submit">Submit Vote</span>
+                </button>
+            </form>
+
+        </div>
+    </div>
+
+</div>
+</div>
+{% endblock %}

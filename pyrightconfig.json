@@ -1,0 +1,7 @@
+{
+  "pythonPath": "./myenv/Scripts/python.exe",
+  "venvPath": ".",
+  "venv": "myenv",
+  "include": ["."],
+  "exclude": ["myenv"]
+}

@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}Admin Login — SmartGov{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+<div class="col-12 col-sm-10 col-md-7 col-lg-5">
+
+    <div class="sg-card overflow-hidden">
+
+        <!-- Card Header -->
+        <div class="auth-card-header">
+            <h5><i class="bi bi-shield-lock-fill me-2 text-warning"></i>Admin Login</h5>
+        </div>
+
+        <div class="p-4">
+
+            {% if error %}
+            <div class="alert-sg-danger d-flex align-items-center gap-2 p-3 mb-3">
+                <i class="bi bi-exclamation-triangle-fill"></i>
+                <span>{{ error }}</span>
+            </div>
+            {% endif %}
+
+            <p class="text-muted small mb-4">Access restricted to authorised election officials only.</p>
+
+            <form action="{{ url_for('admin_login') }}" method="POST" autocomplete="off">
+
+                <div class="mb-3">
+                    <label for="username" class="form-label">Username</label>
+                    <input type="text" id="username" name="username" class="form-control"
+                           required placeholder="Enter admin username"
+                           autocomplete="username" autofocus>
+                </div>
+
+                <div class="mb-4">
+                    <label for="password" class="form-label">Password</label>
+                    <div class="input-group">
+                        <input type="password" id="password" name="password" class="form-control"
+                               required placeholder="Enter admin password"
+                               autocomplete="current-password">
+                        <button type="button" id="toggle-pw" class="btn btn-sg-muted"
+                                title="Show / hide password">
+                            <i class="bi bi-eye" id="eye-icon"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-gold w-100">
+                    <i class="bi bi-box-arrow-in-right me-1"></i> Login to Dashboard
+                </button>
+            </form>
+
+            <div class="text-center mt-3">
+                <a href="{{ url_for('index') }}" class="text-muted small text-decoration-none">
+                    <i class="bi bi-arrow-left me-1"></i>Back to Voter Portal
+                </a>
+            </div>
+
+        </div>
+    </div>
+
+</div>
+</div>
+
+<script>
+document.getElementById('toggle-pw').addEventListener('click', function () {
+    const pw = document.getElementById('password');
+    const icon = document.getElementById('eye-icon');
+    if (pw.type === 'password') {
+        pw.type = 'text';
+        icon.className = 'bi bi-eye-slash';
+    } else {
+        pw.type = 'password';
+        icon.className = 'bi bi-eye';
+    }
+});
+</script>
+{% endblock %}

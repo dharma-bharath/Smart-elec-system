@@ -1,0 +1,14 @@
+{
+    "timestamp": "2026-02-26T12:07:15.964119",
+    "voter_id": "demo_voter_001",
+    "voter_details": {
+        "aadhaar_number": "6194 8142 0507",
+        "constituency": "Demo Constituency - Ward 7",
+        "dob": "22/09/2003",
+        "has_voted": false,
+        "name": "Irfaan Fareed",
+        "phone": "9876543210",
+        "voter_id": "DEMO001"
+    },
+    "selected_party": "TVK"
+}

@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% block title %}Verify OTP — SmartGov{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+<div class="col-12 col-sm-10 col-md-7 col-lg-5">
+
+    <div class="sg-card overflow-hidden">
+
+        <!-- Card Header -->
+        <div class="auth-card-header">
+            <h5><i class="bi bi-phone-fill me-2 text-warning"></i>OTP Verification</h5>
+        </div>
+
+        <div class="p-4">
+
+        {% if locked %}
+            <!-- Locked out -->
+            <div class="alert-sg-danger d-flex align-items-start gap-2 p-3 mb-3">
+                <i class="bi bi-lock-fill fs-5 flex-shrink-0 mt-1"></i>
+                <span>{{ error }}</span>
+            </div>
+            <div class="text-center">
+                <a href="{{ url_for('capture_page') }}" class="btn btn-gold">
+                    <i class="bi bi-arrow-repeat me-1"></i>Start Over
+                </a>
+            </div>
+
+        {% else %}
+
+            {% if resent %}
+            <div class="alert-sg-success d-flex align-items-center gap-2 p-3 mb-3">
+                <i class="bi bi-check-circle-fill"></i>
+                <span>A new OTP has been sent to your registered mobile number.</span>
+            </div>
+            {% elif sent and not error %}
+            <div class="alert-sg-info d-flex align-items-center gap-2 p-3 mb-3">
+                <i class="bi bi-phone"></i>
+                <span>OTP sent to your registered mobile number.</span>
+            </div>
+            {% endif %}
+
+            {% if error and not locked %}
+            <div class="alert-sg-danger d-flex align-items-center gap-2 p-3 mb-3">
+                <i class="bi bi-exclamation-triangle-fill"></i>
+                <span>{{ error }}</span>
+            </div>
+            {% endif %}
+
+            <p class="mb-1">OTP sent to: <strong>+91 ******{{ phone[-4:] if phone else 'XXXX' }}</strong></p>
+            <p class="text-muted small mb-4">Valid for <strong>5 minutes</strong>.</p>
+
+            <form action="{{ url_for('verify_otp') }}" method="POST" id="otp-form">
+                <div class="mb-2">
+                    <label for="otp" class="form-label">Enter 6-digit OTP</label>
+                    <input type="text" id="otp" name="otp" class="form-control otp-input"
+                           inputmode="numeric" pattern="\d{6}" maxlength="6" minlength="6"
+                           required placeholder="• • • • • •"
+                           autocomplete="one-time-code" autofocus>
+                    <span class="input-hint" id="otp-hint"></span>
+                </div>
+
+                <p id="otp-timer" class="small text-muted mb-3"></p>
+
+                <button type="submit" class="btn btn-gold w-100 mb-2" id="verify-btn">
+                    <i class="bi bi-check2-circle me-1"></i>Verify &amp; Proceed to Vote
+                </button>
+            </form>
+
+            <form action="{{ url_for('resend_otp') }}" method="POST" id="resend-form">
+                <button type="submit" class="btn btn-sg-muted w-100" id="resend-btn" disabled>
+                    <i class="bi bi-arrow-repeat me-1"></i>Resend OTP
+                    <span id="resend-countdown"></span>
+                </button>
+            </form>
+
+        {% endif %}
+        </div>
+    </div>
+
+</div>
+</div>
+
+<script>
+(function () {
+    const otpInput = document.getElementById('otp');
+    if (otpInput) {
+        otpInput.addEventListener('input', function () {
+            this.value = this.value.replace(/\D/g, '').slice(0, 6);
+            const hint = document.getElementById('otp-hint');
+            if (this.value.length > 0 && this.value.length < 6) {
+                hint.textContent = `${6 - this.value.length} digit(s) remaining`;
+                hint.style.color = '#f59e0b';
+            } else { hint.textContent = ''; }
+        });
+        const form = document.getElementById('otp-form');
+        if (form) {
+            form.addEventListener('submit', function (e) {
+                if (otpInput.value.length !== 6) {
+                    e.preventDefault();
+                    const hint = document.getElementById('otp-hint');
+                    hint.textContent = 'Please enter exactly 6 digits.';
+                    hint.style.color = '#ef4444';
+                }
+            });
+        }
+    }
+    const timerEl = document.getElementById('otp-timer');
+    const verifyBtn = document.getElementById('verify-btn');
+    if (timerEl) {
+        let remaining = 300;
+        const tick = setInterval(function () {
+            remaining--;
+            if (remaining <= 0) {
+                clearInterval(tick);
+                timerEl.textContent = 'OTP has expired. Please resend.';
+                timerEl.style.color = '#ef4444';
+                if (verifyBtn) verifyBtn.disabled = true;
+            } else {
+                const m = Math.floor(remaining / 60), s = remaining % 60;
+                timerEl.textContent = `Expires in ${m}:${s.toString().padStart(2, '0')}`;
+                timerEl.style.color = remaining < 60 ? '#f59e0b' : '';
+            }
+        }, 1000);
+    }
+    const resendBtn = document.getElementById('resend-btn');
+    const resendCd  = document.getElementById('resend-countdown');
+    if (resendBtn) {
+        let cooldown = 60;
+        const t = setInterval(function () {
+            cooldown--;
+            if (cooldown <= 0) { clearInterval(t); resendBtn.disabled = false; resendCd.textContent = ''; }
+            else { resendCd.textContent = ` (${cooldown}s)`; }
+        }, 1000);
+    }
+})();
+</script>
+{% endblock %}

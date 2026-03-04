@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}Vote Cast Successfully — SmartGov{% endblock %}
+
+{% block content %}
+
+<!-- Steps bar -->
+<div class="steps-bar">
+    <div class="step done"><span class="step-num"><i class="bi bi-check"></i></span><span class="step-label">Capture</span></div>
+    <div class="step-connector done-line"></div>
+    <div class="step done"><span class="step-num"><i class="bi bi-check"></i></span><span class="step-label">Review</span></div>
+    <div class="step-connector done-line"></div>
+    <div class="step active"><span class="step-num">3</span><span class="step-label">Confirm</span></div>
+</div>
+
+<div class="row justify-content-center">
+<div class="col-12 col-sm-10 col-md-7 col-lg-5">
+
+    <div class="sg-card p-4 text-center">
+
+        <!-- Animated checkmark -->
+        <div class="mb-3">
+            <svg width="80" height="80" viewBox="0 0 52 52" xmlns="http://www.w3.org/2000/svg"
+                 style="stroke:#2ec16d; stroke-width:4; fill:none; filter:drop-shadow(0 0 8px rgba(46,193,109,0.5));">
+                <circle cx="26" cy="26" r="25"
+                    style="stroke-dasharray:166; stroke-dashoffset:166; animation:stroke .6s cubic-bezier(.65,0,.45,1) forwards;"/>
+                <path d="M14.1 27.2l7.1 7.2 16.7-16.8"
+                    style="stroke-dasharray:48; stroke-dashoffset:48; animation:stroke .3s cubic-bezier(.65,0,.45,1) .6s forwards;"/>
+            </svg>
+            <style>@keyframes stroke { 100% { stroke-dashoffset: 0; } }</style>
+        </div>
+
+        <h2 class="fw-bold mb-1" style="color:#2ec16d; font-family:'Space Grotesk',sans-serif;" data-i18n="confirmed.heading">
+            Vote Cast Successfully!
+        </h2>
+        <p class="text-muted mb-4">Your secure vote for <strong class="text-white">{{ party }}</strong> has been permanently recorded.</p>
+
+        <!-- Summary -->
+        <div class="text-start rounded p-3 mb-4"
+             style="background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.07);">
+            <div class="d-flex gap-2 mb-2 flex-wrap">
+                <span class="cs-lbl" data-i18n="field.name">Name</span>
+                <span class="cs-val">{{ details.name or '—' }}</span>
+            </div>
+            <div class="d-flex gap-2 mb-2 flex-wrap">
+                <span class="cs-lbl" data-i18n="field.dob">Date of Birth</span>
+                <span class="cs-val">{{ details.dob or '—' }}</span>
+            </div>
+            <div class="d-flex gap-2 mb-2 flex-wrap">
+                <span class="cs-lbl" data-i18n="field.aadhaar">Aadhaar No.</span>
+                <span class="cs-val cs-mono">{{ details.aadhaar_number or '—' }}</span>
+            </div>
+            {% if details.voter_id %}
+            <div class="d-flex gap-2 mb-2 flex-wrap">
+                <span class="cs-lbl" data-i18n="field.voterid">Voter ID</span>
+                <span class="cs-val cs-mono">{{ details.voter_id }}</span>
+            </div>
+            {% endif %}
+            {% if details.constituency %}
+            <div class="d-flex gap-2 mb-2 flex-wrap">
+                <span class="cs-lbl" data-i18n="field.constituency">Constituency</span>
+                <span class="cs-val">{{ details.constituency }}</span>
+            </div>
+            {% endif %}
+            {% if result.match_pct %}
+            <div class="d-flex gap-2 flex-wrap">
+                <span class="cs-lbl">Face Match</span>
+                <span class="cs-val" style="color:#22c55e;">{{ result.match_pct }}%</span>
+            </div>
+            {% endif %}
+        </div>
+
+        <a href="/reset" class="btn btn-sg-outline">
+            <i class="bi bi-arrow-repeat me-1"></i><span data-i18n="confirmed.another">Verify Another Voter</span>
+        </a>
+
+    </div>
+
+</div>
+</div>
+{% endblock %}

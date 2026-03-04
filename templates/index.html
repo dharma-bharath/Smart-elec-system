@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}SmartGov — Election Identity Portal{% endblock %}
+
+{% block content %}
+
+{% if election_closed %}
+<div class="alert-sg-danger d-flex align-items-center gap-2 p-3 rounded mb-4 justify-content-center text-center">
+    <i class="bi bi-lock-fill fs-5"></i>
+    <span><strong>Election is currently closed.</strong> Voting is not available at this time. Please contact the election officer.</span>
+</div>
+{% endif %}
+
+<div class="sg-hero">
+    <h1 class="sg-hero-title">Welcome to <span class="gold">SmartGov</span></h1>
+    <p class="sg-hero-sub" data-i18n="hero.sub">Secure, AI-powered election identity verification &amp; voting portal.</p>
+
+    <div class="row g-3 justify-content-center" style="max-width:720px; margin:0 auto;">
+        <div class="col-12 col-sm-6">
+            <a href="/capture" class="portal-card sg-card text-decoration-none d-flex">
+                <span class="portal-icon"><i class="bi bi-check2-square"></i></span>
+                <span class="portal-title" data-i18n="portal.voter.title">Voter Portal</span>
+                <span class="portal-desc" data-i18n="portal.voter.desc">Verify your identity with AI face recognition and cast your secure ballot.</span>
+            </a>
+        </div>
+        <div class="col-12 col-sm-6">
+            <a href="/admin" class="portal-card sg-card text-decoration-none d-flex">
+                <span class="portal-icon"><i class="bi bi-gear-fill"></i></span>
+                <span class="portal-title" data-i18n="portal.admin.title">Admin Dashboard</span>
+                <span class="portal-desc" data-i18n="portal.admin.desc">Manage political parties, view registered voters, and monitor the election.</span>
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

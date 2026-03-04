@@ -1,0 +1,14 @@
+{
+    "timestamp": "2026-02-27T15:16:47.933542",
+    "voter_id": "demo_voter_002",
+    "voter_details": {
+        "aadhaar_number": "1234 5678 9012",
+        "constituency": "Demo Constituency - Ward 7",
+        "dob": "15/05/1990",
+        "has_voted": false,
+        "name": "Arjun Kumar",
+        "phone": "8870003714",
+        "voter_id": "DEMO002"
+    },
+    "selected_party": "Party A"
+}

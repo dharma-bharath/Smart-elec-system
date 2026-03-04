@@ -1,0 +1,377 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard — SmartGov{% endblock %}
+
+{% block content %}
+
+<!-- Header bar -->
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
+    <div class="d-flex align-items-center gap-3">
+        <h4 class="mb-0 fw-bold" style="font-family:'Space Grotesk',sans-serif;">
+            <i class="bi bi-speedometer2 me-2 text-warning"></i>Admin Dashboard
+        </h4>
+        <!-- Election status badge -->
+        {% if election_open %}
+        <span class="badge rounded-pill" style="background:rgba(34,197,94,0.15); border:1px solid rgba(34,197,94,0.4); color:#22c55e; font-size:0.75rem; padding:5px 12px;">
+            <i class="bi bi-unlock-fill me-1"></i>Election Open
+        </span>
+        {% else %}
+        <span class="badge rounded-pill" style="background:rgba(239,68,68,0.15); border:1px solid rgba(239,68,68,0.4); color:#ef4444; font-size:0.75rem; padding:5px 12px;">
+            <i class="bi bi-lock-fill me-1"></i>Election Closed
+        </span>
+        {% endif %}
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <!-- Election toggle -->
+        {% if election_open %}
+        <form action="/admin/toggle_election" method="POST" class="m-0"
+              onsubmit="return confirm('Close the election? Voters will not be able to proceed.');">
+            <button type="submit" class="btn btn-sg-danger btn-sm">
+                <i class="bi bi-lock me-1"></i>Close Election
+            </button>
+        </form>
+        {% else %}
+        <form action="/admin/toggle_election" method="POST" class="m-0"
+              onsubmit="return confirm('Open the election for voting?');">
+            <button type="submit" class="btn btn-gold btn-sm">
+                <i class="bi bi-unlock me-1"></i>Open Election
+            </button>
+        </form>
+        {% endif %}
+
+        <a href="/" class="btn btn-sg-muted btn-sm">
+            <i class="bi bi-house me-1"></i>Home
+        </a>
+        <form action="/admin/reset_votes" method="POST" class="m-0"
+              onsubmit="return confirm('Archive current votes and reset the election cycle?');">
+            <button type="submit" class="btn btn-sg-danger btn-sm">
+                <i class="bi bi-arrow-counterclockwise me-1"></i>Reset Cycle
+            </button>
+        </form>
+        <form action="/admin/logout" method="POST" class="m-0"
+              onsubmit="return confirm('Log out of admin dashboard?');">
+            <button type="submit" class="btn btn-sg-muted btn-sm">
+                <i class="bi bi-box-arrow-right me-1"></i>Logout
+            </button>
+        </form>
+    </div>
+</div>
+
+<!-- ── Live Vote Tally ──────────────────────────────────────────── -->
+<div class="sg-card p-4 mb-4">
+    <div class="d-flex align-items-center justify-content-between mb-3" style="border-bottom:1px solid rgba(255,255,255,0.08); padding-bottom:8px;">
+        <h6 class="fw-semibold mb-0" style="color:#4a90e2;">
+            <i class="bi bi-bar-chart-fill me-2"></i>Live Vote Tally
+        </h6>
+        <span class="text-muted small" id="tallyLastUpdated"></span>
+    </div>
+
+    {% if tallies %}
+    <!-- Chart.js bar chart -->
+    <div class="mb-4" style="position:relative; max-height:280px;">
+        <canvas id="tallyChart"></canvas>
+    </div>
+
+    <!-- Tally cards row -->
+    <div class="row g-3">
+        {% for tally in tallies %}
+        <div class="col-6 col-md-4 col-lg-3">
+            <div class="tally-card {% if loop.index0 == 0 and tally.count > 0 %}leader{% endif %}">
+                {% if loop.index0 == 0 and tally.count > 0 %}
+                <div class="tally-leader-badge">LEADER</div>
+                {% endif %}
+                <strong class="d-block mt-2 mb-1" style="font-size:0.9rem;">{{ tally.name }}</strong>
+                <div class="tally-count {% if loop.index0 == 0 and tally.count > 0 %}text-warning{% else %}text-info{% endif %}">
+                    {{ tally.count }}
+                </div>
+                <small class="text-muted text-uppercase" style="font-size:0.7rem;">Votes</small>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <p class="text-muted fst-italic mb-0">No votes cast yet, or no parties registered.</p>
+    {% endif %}
+</div>
+
+<!-- ── Registered Voters ──────────────────────────────────────── -->
+<div class="sg-card p-4 mb-4">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3" style="border-bottom:1px solid rgba(255,255,255,0.08); padding-bottom:8px;">
+        <h6 class="fw-semibold mb-0" style="color:#4a90e2;">
+            <i class="bi bi-people-fill me-2"></i>Registered Voters ({{ voters|length }})
+        </h6>
+        <div class="d-flex flex-wrap gap-2">
+            <a href="/admin/export_voters_csv" class="btn btn-sg-outline btn-sm">
+                <i class="bi bi-filetype-csv me-1"></i>Export CSV
+            </a>
+            <button onclick="window.print()" class="btn btn-sg-muted btn-sm">
+                <i class="bi bi-printer me-1"></i>Print / PDF
+            </button>
+        </div>
+    </div>
+
+    <!-- Search & filter -->
+    <div class="d-flex flex-wrap gap-2 mb-3">
+        <input type="search" id="voterSearch" class="form-control form-control-sm flex-grow-1"
+               placeholder="Search by name, voter ID, constituency, aadhaar...">
+        <select id="voterFilter" class="form-select form-select-sm" style="max-width:160px;">
+            <option value="all">All Voters</option>
+            <option value="voted">Voted</option>
+            <option value="not_voted">Not Voted</option>
+        </select>
+    </div>
+
+    {% if voters %}
+    <div class="table-responsive">
+        <table class="table sg-table align-middle mb-0" id="voterTable">
+            <thead>
+                <tr>
+                    <th>Voter ID</th>
+                    <th>Name</th>
+                    <th>Aadhaar</th>
+                    <th>Constituency</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for voter in voters %}
+                <tr data-voted="{{ 'true' if voter.has_voted else 'false' }}">
+                    <td><code class="text-info small">{{ voter.voter_id }}</code></td>
+                    <td class="fw-semibold">{{ voter.name }}</td>
+                    <td class="text-muted small">{{ voter.aadhaar_number }}</td>
+                    <td class="text-muted small">{{ voter.constituency }}</td>
+                    <td>
+                        {% if voter.has_voted %}
+                        <span class="badge" style="background:rgba(34,197,94,0.15); border:1px solid rgba(34,197,94,0.35); color:#22c55e; font-size:0.7rem;">
+                            <i class="bi bi-check-circle-fill me-1"></i>Voted
+                        </span>
+                        {% else %}
+                        <span class="badge" style="background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.12); color:#8fa3c8; font-size:0.7rem;">
+                            <i class="bi bi-circle me-1"></i>Pending
+                        </span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <p id="voterNoResults" class="text-muted fst-italic mt-3 mb-0" style="display:none;">No voters match your search.</p>
+    {% else %}
+    <p class="text-muted fst-italic mb-0">No voters registered in the system yet.</p>
+    {% endif %}
+</div>
+
+<!-- ── Manage Political Parties ──────────────────────────────── -->
+<div class="sg-card p-4">
+    <h6 class="fw-semibold mb-3" style="color:#4a90e2; border-bottom:1px solid rgba(255,255,255,0.08); padding-bottom:8px;">
+        <i class="bi bi-flag-fill me-2"></i>Manage Political Parties ({{ parties|length }})
+    </h6>
+
+    <!-- Existing parties -->
+    <div class="row g-3 mb-3">
+        {% for party in parties %}
+        <div class="col-12 col-sm-6 col-lg-4">
+            <div class="position-relative p-3 rounded"
+                 style="background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.1);">
+
+                <form action="/admin/update_party/{{ party.id }}?page={{ current_page }}" method="POST">
+                    <div class="mb-2">
+                        <label class="form-label" style="font-size:0.75rem;">Party Name</label>
+                        <input type="text" name="name" value="{{ party.name }}" required class="form-control form-control-sm">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" style="font-size:0.75rem;">Candidate Name</label>
+                        <input type="text" name="candidate" value="{{ party.candidate }}" required class="form-control form-control-sm">
+                    </div>
+                    <button type="submit" class="btn btn-gold btn-sm w-100">Update</button>
+                </form>
+
+                <!-- Delete -->
+                <form action="/admin/delete_party/{{ party.id }}?page={{ current_page }}" method="POST"
+                      class="position-absolute top-0 end-0 m-2"
+                      onsubmit="return confirm('Delete {{ party.name }}?');">
+                    <button type="submit" class="btn btn-link btn-sm text-danger p-0"
+                            style="font-size:0.72rem; text-decoration:underline;">Delete</button>
+                </form>
+
+            </div>
+        </div>
+        {% else %}
+        <div class="col-12">
+            <p class="text-muted fst-italic mb-0">No parties registered yet.</p>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Pagination -->
+    {% if total_pages > 1 %}
+    <nav class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+        {% if current_page > 1 %}
+        <a href="/admin?page={{ current_page - 1 }}" class="btn btn-sg-outline btn-sm">
+            <i class="bi bi-chevron-left"></i> Previous
+        </a>
+        {% else %}
+        <span class="btn btn-sg-outline btn-sm disabled opacity-25">
+            <i class="bi bi-chevron-left"></i> Previous
+        </span>
+        {% endif %}
+
+        <small class="text-muted">Page {{ current_page }} of {{ total_pages }}</small>
+
+        {% if current_page < total_pages %}
+        <a href="/admin?page={{ current_page + 1 }}" class="btn btn-sg-outline btn-sm">
+            Next <i class="bi bi-chevron-right"></i>
+        </a>
+        {% else %}
+        <span class="btn btn-sg-outline btn-sm disabled opacity-25">
+            Next <i class="bi bi-chevron-right"></i>
+        </span>
+        {% endif %}
+    </nav>
+    {% endif %}
+
+    <!-- Add Party -->
+    <div class="p-3 rounded" style="background:rgba(74,144,226,0.05); border:1px dashed rgba(74,144,226,0.4);">
+        <h6 class="mb-3 fw-semibold"><i class="bi bi-plus-circle me-1"></i>Add New Party</h6>
+        <form action="/admin/add_party" method="POST">
+            <div class="row g-2 mb-3">
+                <div class="col-12 col-sm-6">
+                    <label class="form-label">Party Name</label>
+                    <input type="text" name="name" required class="form-control" placeholder="e.g. Green Party">
+                </div>
+                <div class="col-12 col-sm-6">
+                    <label class="form-label">Candidate Name</label>
+                    <input type="text" name="candidate" required class="form-control" placeholder="e.g. Alan Turing">
+                </div>
+            </div>
+            <button type="submit" class="btn btn-gold">
+                <i class="bi bi-plus-lg me-1"></i>Add Party
+            </button>
+        </form>
+    </div>
+
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<!-- Chart.js CDN -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script>
+// ── Tally Chart ──────────────────────────────────────────────────
+(function () {
+    const canvas = document.getElementById('tallyChart');
+    if (!canvas) return;
+
+    const initialLabels = {{ tallies | map(attribute='name') | list | tojson }};
+    const initialData   = {{ tallies | map(attribute='count') | list | tojson }};
+
+    const isDark = () => document.documentElement.getAttribute('data-bs-theme') !== 'light';
+
+    function makeChart() {
+        const textColor = isDark() ? '#8fa3c8' : '#374151';
+        const gridColor = isDark() ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.07)';
+
+        return new Chart(canvas, {
+            type: 'bar',
+            data: {
+                labels: initialLabels,
+                datasets: [{
+                    label: 'Votes',
+                    data: initialData,
+                    backgroundColor: initialData.map((_, i) =>
+                        i === 0 ? 'rgba(245,197,24,0.7)' : 'rgba(74,144,226,0.5)'),
+                    borderColor: initialData.map((_, i) =>
+                        i === 0 ? '#F5C518' : '#4a90e2'),
+                    borderWidth: 1.5,
+                    borderRadius: 6,
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: ctx => ` ${ctx.parsed.y} vote${ctx.parsed.y !== 1 ? 's' : ''}`
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        ticks: { color: textColor, font: { size: 12 } },
+                        grid: { color: gridColor }
+                    },
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            color: textColor,
+                            stepSize: 1,
+                            callback: v => Number.isInteger(v) ? v : null
+                        },
+                        grid: { color: gridColor }
+                    }
+                }
+            }
+        });
+    }
+
+    let chart = makeChart();
+
+    // Auto-refresh every 15 seconds
+    async function refreshTally() {
+        try {
+            const res = await fetch('/admin/tally_data');
+            if (!res.ok) return;
+            const json = await res.json();
+            chart.data.labels = json.tallies.map(t => t.name);
+            chart.data.datasets[0].data = json.tallies.map(t => t.count);
+            chart.data.datasets[0].backgroundColor = json.tallies.map((_, i) =>
+                i === 0 ? 'rgba(245,197,24,0.7)' : 'rgba(74,144,226,0.5)');
+            chart.data.datasets[0].borderColor = json.tallies.map((_, i) =>
+                i === 0 ? '#F5C518' : '#4a90e2');
+            chart.update('active');
+            const el = document.getElementById('tallyLastUpdated');
+            if (el) el.textContent = 'Updated ' + new Date().toLocaleTimeString();
+        } catch (_) {}
+    }
+    setInterval(refreshTally, 15000);
+
+    // Re-build chart on theme toggle to fix axis colours
+    document.getElementById('themeToggle')?.addEventListener('click', () => {
+        setTimeout(() => { chart.destroy(); chart = makeChart(); }, 50);
+    });
+})();
+
+// ── Voter Search & Filter ────────────────────────────────────────
+(function () {
+    const searchInput = document.getElementById('voterSearch');
+    const filterSelect = document.getElementById('voterFilter');
+    const noResults = document.getElementById('voterNoResults');
+    if (!searchInput) return;
+
+    function filterVoters() {
+        const q = searchInput.value.toLowerCase().trim();
+        const f = filterSelect.value;
+        let visible = 0;
+        document.querySelectorAll('#voterTable tbody tr').forEach(row => {
+            const text = row.textContent.toLowerCase();
+            const voted = row.dataset.voted;
+            const matchText = !q || text.includes(q);
+            const matchFilter =
+                f === 'all' ||
+                (f === 'voted' && voted === 'true') ||
+                (f === 'not_voted' && voted === 'false');
+            const show = matchText && matchFilter;
+            row.style.display = show ? '' : 'none';
+            if (show) visible++;
+        });
+        if (noResults) noResults.style.display = visible === 0 ? '' : 'none';
+    }
+
+    searchInput.addEventListener('input', filterVoters);
+    filterSelect.addEventListener('change', filterVoters);
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+{% block title %}Identity Match Result — SmartGov{% endblock %}
+
+{% block content %}
+
+<!-- Steps bar -->
+<div class="steps-bar">
+    <div class="step done"><span class="step-num"><i class="bi bi-check"></i></span><span class="step-label">Capture</span></div>
+    <div class="step-connector done-line"></div>
+    <div class="step active"><span class="step-num">2</span><span class="step-label">Review</span></div>
+    <div class="step-connector"></div>
+    <div class="step"><span class="step-num">3</span><span class="step-label">Confirm</span></div>
+</div>
+
+<!-- Match banner -->
+{% if result.success %}
+<div class="quality-banner banner-high mb-3">
+    <i class="bi bi-check-circle-fill me-2"></i>
+    Identity matched — <strong>{{ result.match_pct }}%</strong> confidence. Verify the details below.
+</div>
+{% else %}
+<div class="quality-banner banner-low mb-3">
+    <i class="bi bi-x-circle-fill me-2"></i>{{ result.error }}
+</div>
+{% endif %}
+
+<div class="preview-layout">
+
+    <!-- Left: ID card -->
+    <div class="sg-card p-3">
+        <h6 class="card-heading-sm" data-i18n="preview.matched">Matched ID Card</h6>
+
+        {% if id_card_b64 %}
+        <img src="{{ id_card_b64 }}" alt="Voter ID Card" class="captured-thumbnail mb-3" />
+        {% else %}
+        <div class="no-image-placeholder mb-3">
+            {% if result.success %}<i class="bi bi-card-text fs-3"></i><br>ID card not on file{% else %}<i class="bi bi-x-circle fs-3"></i><br>No match found{% endif %}
+        </div>
+        {% endif %}
+
+        {% if result.success %}
+        <span class="oc-label">Match Confidence</span>
+        <div class="oc-bar-track mb-1">
+            <div class="oc-bar-fill" style="width:{{ result.match_pct }}%;"></div>
+        </div>
+        <span class="oc-pct">{{ result.match_pct }}%</span>
+        {% endif %}
+
+        <p class="small text-muted mt-2 mb-0">
+            {% if result.success %}Voter: <strong>{{ result.voter_id }}</strong>
+            {% else %}Re-try or contact an election officer.{% endif %}
+        </p>
+    </div>
+
+    <!-- Right: Voter details -->
+    <div class="sg-card p-3">
+        <h6 class="card-heading-sm" data-i18n="preview.details">Voter Details</h6>
+        <p class="card-subheading">
+            {% if result.success %}<span data-i18n="preview.confirm.sub">Confirm these are your details before proceeding.</span>
+            {% else %}Identity could not be verified.{% endif %}
+        </p>
+
+        {% if result.success %}
+        <div class="mb-3">
+            <div class="field-row">
+                <i class="bi bi-person field-icon"></i>
+                <span class="field-body">
+                    <span class="field-label" data-i18n="field.name">Full Name</span>
+                    <span class="field-value">{{ result.details.name or '—' }}</span>
+                </span>
+                <span class="conf-badge conf-high">Verified</span>
+            </div>
+            <div class="field-row">
+                <i class="bi bi-calendar3 field-icon"></i>
+                <span class="field-body">
+                    <span class="field-label" data-i18n="field.dob">Date of Birth</span>
+                    <span class="field-value">{{ result.details.dob or '—' }}</span>
+                </span>
+                <span class="conf-badge conf-high">Verified</span>
+            </div>
+            <div class="field-row">
+                <i class="bi bi-credit-card field-icon"></i>
+                <span class="field-body">
+                    <span class="field-label" data-i18n="field.aadhaar">Aadhaar Number</span>
+                    <span class="field-value field-mono">{{ result.details.aadhaar_number or '—' }}</span>
+                </span>
+                <span class="conf-badge conf-high">Verified</span>
+            </div>
+            {% if result.details.voter_id %}
+            <div class="field-row">
+                <i class="bi bi-ballot field-icon"></i>
+                <span class="field-body">
+                    <span class="field-label" data-i18n="field.voterid">Voter ID</span>
+                    <span class="field-value field-mono">{{ result.details.voter_id }}</span>
+                </span>
+                <span class="conf-badge conf-high">Verified</span>
+            </div>
+            {% endif %}
+            {% if result.details.constituency %}
+            <div class="field-row">
+                <i class="bi bi-geo-alt field-icon"></i>
+                <span class="field-body">
+                    <span class="field-label" data-i18n="field.constituency">Constituency</span>
+                    <span class="field-value">{{ result.details.constituency }}</span>
+                </span>
+                <span class="conf-badge conf-high">Verified</span>
+            </div>
+            {% endif %}
+            {% if result.details.phone %}
+            <div class="field-row">
+                <i class="bi bi-phone field-icon"></i>
+                <span class="field-body">
+                    <span class="field-label" data-i18n="field.phone">Phone Number</span>
+                    <span class="field-value field-mono">+91 ******{{ result.details.phone[-4:] if result.details.phone|length >= 4 else 'XXXX' }}</span>
+                </span>
+                <span class="conf-badge conf-high">Verified</span>
+            </div>
+            {% endif %}
+        </div>
+        {% endif %}
+
+        {% if error %}
+        <div class="alert-sg-danger d-flex align-items-center gap-2 p-3 mb-3">
+            <i class="bi bi-exclamation-triangle-fill"></i>
+            <span>{{ error }}</span>
+        </div>
+        {% endif %}
+
+        <!-- Actions -->
+        <div class="d-flex flex-wrap gap-2 mt-2">
+            {% if result.success and not result.details.has_voted %}
+            <form action="/send_otp" method="POST" class="flex-grow-1">
+                <button type="submit" class="btn btn-gold w-100">
+                    <i class="bi bi-phone-fill me-1"></i><span data-i18n="preview.sendotp">Send OTP</span>
+                </button>
+            </form>
+            <a href="/reset" class="btn btn-sg-outline flex-grow-1 text-center">
+                <i class="bi bi-arrow-repeat me-1"></i><span data-i18n="preview.tryagain">Try Again</span>
+            </a>
+
+            {% elif result.success and result.details.has_voted %}
+            <div class="w-100 p-3 rounded text-center mb-2"
+                 style="background:rgba(46,204,113,0.1); border:1px solid rgba(46,204,113,0.4);">
+                <div class="fs-4 mb-1"><i class="bi bi-check-circle-fill text-success"></i></div>
+                <strong style="color:#2ecc71;">Already Voted</strong>
+                <div class="small text-muted mt-1">Your vote has been securely recorded.</div>
+            </div>
+            <a href="/" class="btn btn-sg-outline w-100">
+                <i class="bi bi-house me-1"></i>Back to Home
+            </a>
+
+            {% else %}
+            <a href="/reset" class="btn btn-sg-outline w-100">
+                <i class="bi bi-arrow-repeat me-1"></i><span data-i18n="preview.tryagain">Try Again</span>
+            </a>
+            {% endif %}
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

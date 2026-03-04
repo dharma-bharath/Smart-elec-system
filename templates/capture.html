@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+{% block title %}Verify Your Identity — SmartGov{% endblock %}
+
+{% block content %}
+
+<!-- Steps bar -->
+<div class="steps-bar">
+    <div class="step active"><span class="step-num">1</span><span class="step-label">Capture</span></div>
+    <div class="step-connector"></div>
+    <div class="step"><span class="step-num">2</span><span class="step-label">Review</span></div>
+    <div class="step-connector"></div>
+    <div class="step"><span class="step-num">3</span><span class="step-label">Confirm</span></div>
+</div>
+
+<div class="capture-layout">
+
+    <!-- ── Camera Card ─────────────────────────────────────────── -->
+    <div class="sg-card p-3 p-md-4">
+        <h1 class="card-heading" data-i18n="capture.heading">Verify Your Identity</h1>
+        <p class="card-subtext" data-i18n="capture.subtext">Look directly at the camera. Keep your face centred in the oval guide.</p>
+
+        <!-- Camera viewport -->
+        <div class="camera-viewport" id="cameraViewport">
+
+            <video id="videoFeed" autoplay playsinline muted></video>
+            <canvas id="captureCanvas" style="display:none;"></canvas>
+
+            <!-- Face oval overlay -->
+            <div class="face-overlay" id="cardOverlay">
+                <svg class="face-guide-svg" viewBox="0 0 400 300" xmlns="http://www.w3.org/2000/svg">
+                    <ellipse cx="200" cy="150" rx="110" ry="140" fill="none"
+                        stroke="var(--gold)" stroke-width="2.5" stroke-dasharray="12 6" id="faceGuideEllipse"/>
+                </svg>
+                <span class="card-hint" id="cardHint">Align your face here</span>
+            </div>
+
+            <!-- No-camera placeholder -->
+            <div class="camera-placeholder" id="cameraPlaceholder" style="display:flex;">
+                <i class="bi bi-camera fs-1"></i>
+                <p class="mb-0">Camera access required</p>
+                <button class="btn btn-sg-outline btn-sm" id="retryCamera">Enable Camera</button>
+            </div>
+
+            <!-- Processing overlay -->
+            <div class="processing-overlay" id="processingOverlay">
+                <div class="spinner"></div>
+                <p id="processingLabel" class="mb-1 small">Identifying face...</p>
+                <p id="processingHint" class="processing-hint"></p>
+            </div>
+
+        </div>
+
+        <!-- Quality strip -->
+        <div class="quality-strip" id="qualityStrip">
+            <div class="quality-item" id="qiLight">
+                <i class="bi bi-brightness-high qi-icon"></i>
+                <span class="qi-label">Lighting</span>
+                <span class="qi-value" id="qiLightVal">—</span>
+            </div>
+            <div class="quality-item" id="qiSharp">
+                <i class="bi bi-circle qi-icon"></i>
+                <span class="qi-label">Sharpness</span>
+                <span class="qi-value" id="qiSharpVal">—</span>
+            </div>
+            <div class="quality-item" id="qiDetect">
+                <i class="bi bi-person qi-icon"></i>
+                <span class="qi-label">Face Detected</span>
+                <span class="qi-value" id="qiDetectVal">—</span>
+            </div>
+        </div>
+
+        <!-- Liveness Challenge Box -->
+        <div id="livenessBox" class="liveness-box hidden" style="display:none;">
+            <div class="liveness-header">
+                <i class="bi bi-shield-lock liveness-icon"></i>
+                <span class="liveness-title">Liveness Check</span>
+                <span id="livenessTimer" class="liveness-timer">8s</span>
+            </div>
+            <p id="livenessChallenge" class="liveness-challenge">Waiting for quality check...</p>
+            <div class="liveness-progress-track">
+                <div id="livenessProgress" class="liveness-progress-bar"></div>
+            </div>
+            <span id="livenessStatus" class="liveness-status">Waiting...</span>
+        </div>
+
+        <!-- Manual fallback button -->
+        <div class="mt-3 text-center">
+            <button class="btn btn-sg-outline" id="captureBtn" disabled>
+                <i class="bi bi-search me-1"></i><span data-i18n="capture.btn">Verify Manually</span>
+            </button>
+            <p class="capture-hint mt-2" id="captureHint" data-i18n="capture.hint">
+                The system will capture automatically once the liveness challenge is completed.
+            </p>
+        </div>
+
+        <!-- Error toast -->
+        <div class="error-toast" id="errorToast" style="display:none;">
+            <i class="bi bi-exclamation-triangle"></i>
+            <span id="toastMessage">Error</span>
+            <button class="toast-close" id="toastClose"><i class="bi bi-x"></i></button>
+        </div>
+    </div>
+
+    <!-- ── How It Works ─────────────────────────────────────────── -->
+    <div class="sg-card p-3 p-md-4">
+        <h2 class="fw-bold mb-3" style="font-family:'Space Grotesk',sans-serif; font-size:1.1rem;">
+            <i class="bi bi-info-circle me-2 text-warning"></i><span data-i18n="hiw.title">How It Works</span>
+        </h2>
+        <ol class="hiw-list">
+            <li>
+                <span class="badge bg-warning text-dark fw-bold flex-shrink-0">1</span>
+                <div>
+                    <strong data-i18n="hiw.1.title">Allow Camera Access</strong>
+                    <p data-i18n="hiw.1.desc">Click "Allow" when your browser asks for camera permission.</p>
+                </div>
+            </li>
+            <li>
+                <span class="badge bg-warning text-dark fw-bold flex-shrink-0">2</span>
+                <div>
+                    <strong data-i18n="hiw.2.title">Face the Camera</strong>
+                    <p data-i18n="hiw.2.desc">Centre your face in the oval. Ensure good lighting.</p>
+                </div>
+            </li>
+            <li>
+                <span class="badge bg-warning text-dark fw-bold flex-shrink-0">3</span>
+                <div>
+                    <strong data-i18n="hiw.3.title">Complete the Liveness Challenge</strong>
+                    <p data-i18n="hiw.3.desc">Follow the on-screen instruction — blink, smile, turn or nod. Proves you are a real person.</p>
+                </div>
+            </li>
+            <li>
+                <span class="badge bg-warning text-dark fw-bold flex-shrink-0">4</span>
+                <div>
+                    <strong data-i18n="hiw.4.title">Auto-Capture</strong>
+                    <p data-i18n="hiw.4.desc">Once you pass the challenge, your identity is verified automatically.</p>
+                </div>
+            </li>
+            <li>
+                <span class="badge bg-warning text-dark fw-bold flex-shrink-0">5</span>
+                <div>
+                    <strong data-i18n="hiw.5.title">Review &amp; Confirm</strong>
+                    <p data-i18n="hiw.5.desc">Check matched voter details and confirm to proceed to your ballot.</p>
+                </div>
+            </li>
+        </ol>
+        <div class="privacy-note">
+            <i class="bi bi-lock-fill me-1"></i> <strong data-i18n="privacy.note">Liveness detection runs entirely in your browser. No video or biometric data is sent to any external server.</strong>
+        </div>
+    </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/face_mesh.js" crossorigin="anonymous"></script>
+<script src="{{ url_for('static', filename='js/camera.js') }}"></script>
+{% endblock %}

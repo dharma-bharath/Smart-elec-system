@@ -1,0 +1,32 @@
+[
+    {
+        "id": "party-a",
+        "name": "Party A",
+        "candidate": "Jane Doe"
+    },
+    {
+        "id": "party-b",
+        "name": "Party B",
+        "candidate": "Trump"
+    },
+    {
+        "id": "independent",
+        "name": "Independent",
+        "candidate": "Alex Johnson"
+    },
+    {
+        "id": "asdk",
+        "name": "ASDK",
+        "candidate": "Jonam"
+    },
+    {
+        "id": "tvk",
+        "name": "TVK",
+        "candidate": "Vijay Kumar"
+    },
+    {
+        "id": "ppp",
+        "name": "PPP",
+        "candidate": "abcd"
+    }
+]

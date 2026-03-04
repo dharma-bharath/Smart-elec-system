@@ -1,0 +1,13 @@
+{
+    "timestamp": "2026-02-25T16:12:49.980167",
+    "voter_id": "demo_voter_001",
+    "voter_details": {
+        "aadhaar_number": "6194 8142 0507",
+        "constituency": "Demo Constituency - Ward 7",
+        "dob": "22/09/2003",
+        "name": "Kishore Kumar",
+        "phone": "9876543210",
+        "voter_id": "DEMO001"
+    },
+    "selected_party": "Independent"
+}
